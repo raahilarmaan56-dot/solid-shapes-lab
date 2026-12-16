@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Solid Shapes Maths Lab</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:20px;background:#10233b}
+header h1{color:#55e6ff;margin:5px}
+header p{color:#b6cce0}
+main{max-width:1100px;margin:auto;padding:14px}
+.panel{background:#10233b;padding:16px;border-radius:16px;margin-bottom:14px}
+h2{color:#55e6ff;margin-top:0}
+button,select,input{padding:11px;border:0;border-radius:9px;margin:4px;background:#193b5b;color:white;font-size:14px}
+button{cursor:pointer}
+button:hover{background:#087fa5}
+button.active{background:#0787ae}
+#scene{height:340px;background:#06101e;border-radius:12px;overflow:hidden}
+.controls{display:flex;flex-wrap:wrap;gap:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;color:#b6cce0;margin:8px 0 3px}
+input{width:100%;background:#071a2b}
+.result{font-size:19px;color:#67f0c0;font-weight:bold}
+#net{min-height:160px;background:#071a2b;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#net svg{max-width:100%;height:auto}
+.face{fill:#1599c4;stroke:white;stroke-width:2}
+#net svg{animation:appear .8s ease}
+@keyframes appear{from{opacity:0;transform:scale(.65) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.quiz{padding:12px;background:#071a2b;border-radius:10px;margin:8px 0}
+small{color:#b6cce0}
+footer{text-align:center;padding:20px;color:#91a9bd}
+</style>
+</head>
+<body>
+<header>
+<h1>🚀 3D SOLID SHAPES MATHS LAB</h1>
+<p>Explore geometry in an interactive 3D world</p>
+</header>
+
+<main>
+<section class="panel">
+<h2>🌎 Explore 3D Shapes</h2>
+<select id="shape">
+<option value="cube">Cube</option>
+<option value="cuboid">Cuboid</option>
+<option value="cylinder">Cylinder</option>
+<option value="cone">Cone</option>
+<option value="sphere">Sphere</option>
+<option value="pyramid">Square Pyramid</option>
+<option value="hemisphere">Hemisphere</option>
+<option value="prism">Triangular Prism</option>
+</select>
+<div id="scene"></div>
+<div class="controls">
+<button id="rotate">⏸ Stop rotation</button>
+<button id="wire">Wireframe</button>
+<button id="reset">Reset view</button>
+<button id="up">⬆ Move up</button>
+<button id="down">⬇ Move down</button>
+<button id="left">⬅ Move left</button>
+<button id="right">➡ Move right</button>
+</div>
+<small>Drag to rotate. Pinch to zoom on mobile. Scroll to zoom on laptop.</small>
+</section>
+
+<section class="panel">
+<h2>📐 Shape Dimensions</h2>
+<div class="grid">
+<div><label>Length (a)</label><input id="a" type="number" value="5" min="0.1" step="0.1"></div>
+<div><label>Breadth (b)</label><input id="b" type="number" value="3" min="0.1" step="0.1"></div>
+<div><label>Height (h)</label><input id="h" type="number" value="4" min="0.1" step="0.1"></div>
+<div><label>Radius (r)</label><input id="r" type="number" value="3" min="0.1" step="0.1"></div>
+</div>
+<button id="calculate">Calculate surface area & volume</button>
+<div class="grid">
+<div class="panel">
+<h3>Surface Area</h3>
+<div class="result" id="area">—</div>
+</div>
+<div class="panel">
+<h3>Volume</h3>
+<div class="result" id="volume">—</div>
+</div>
+</div>
+<p id="formula">Choose a shape to see its formulas.</p>
+</section>
+
+<section class="panel">
+<h2>🧩 Animated Net Explorer</h2>
+<p>See a simple 2D net representation of your solid.</p>
+<div id="net"></div>
+<button id="showNet">Show net</button>
+<p><small>Note: Nets are 2D learning diagrams, not a physically hinged 3D unfolding simulation.</small></p>
+</section>
+
+<section class="panel">
+<h2>🧠 Find the Missing Dimension</h2>
+<p>For a cube, calculate its side length from its volume.</p>
+<label>Enter cube volume</label>
+<input id="missing" type="number" placeholder="Example: 125">
+<button id="solve">Find missing side</button>
+<div class="result" id="answer"></div>
+</section>
+
+<section class="panel">
+<h2>🎯 Geometry Quiz</h2>
+<div id="question" class="quiz"></div>
+<div id="answers"></div>
+<p class="result" id="feedback"></p>
+<p>Score: <span id="score">0</span></p>
+<button id="next">Next question</button>
+</section>
+</main>
+<footer>Made for curious mathematicians ✨</footer>
+
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x06101e);
+const camera=new THREE.PerspectiveCamera(45,1,0.1,100);
+camera.position.set(7,6,9);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.getElementById("scene").appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+scene.add(new THREE.AmbientLight(0xffffff,1.3));
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(5,8,6);
+scene.add(light);
+const group=new THREE.Group();
+scene.add(group);
+let rotating=true,wire=false;
+let material=new THREE.MeshStandardMaterial({color:0x16bce8,roughness:.28,metalness:.25});
+let current="cube";
+
+function mesh(geometry){
+ const m=new THREE.Mesh(geometry,material.clone());
+ group.add(m);
+ const edges=new THREE.LineSegments(
+  new THREE.EdgesGeometry(geometry),
+  new THREE.LineBasicMaterial({color:0xffffff})
+ );
+ group.add(edges);
+ return m;
+}
+function makeShape(type){
+ group.clear();
+ current=type;
+ const a=+document.getElementById("a").value||5;
+ const b=+document.getElementById("b").value||3;
+ const h=+document.getElementById("h").value||4;
+ const r=+document.getElementById("r").value||3;
+ const scale=.65;
+ if(type==="cube") mesh(new THREE.BoxGeometry(a*scale,a*scale,a*scale));
+ if(type==="cuboid") mesh(new THREE.BoxGeometry(a*scale,h*scale,b*scale));
+ if(type==="sphere") mesh(new THREE.SphereGeometry(r*scale,40,28));
+ if(type==="cylinder") mesh(new THREE.CylinderGeometry(r*scale,r*scale,h*scale,48));
+ if(type==="cone") mesh(new THREE.ConeGeometry(r*scale,h*scale,48));
+ if(type==="pyramid"){
+  const g=new THREE.ConeGeometry(3*scale,h*scale,4);
+  g.rotateY(Math.PI/4);
+  mesh(g);
+ }
+ if(type==="hemisphere"){
+  mesh(new THREE.SphereGeometry(r*scale,48,24,0,Math.PI*2,0,Math.PI/2));
+ }
+ if(type==="prism"){
+  const g=new THREE.CylinderGeometry(2.2*scale,2.2*scale,h*scale,3);
+  g.rotateY(Math.PI/6);
+  mesh(g);
+ }
+ group.position.set(0,0,0);
+}
+function resize(){
+ const el=document.getElementById("scene");
+ const w=el.clientWidth,h=el.clientHeight;
+ camera.aspect=w/h;camera.updateProjectionMatrix();
+ renderer.setSize(w,h);
+}
+window.addEventListener("resize",resize);
+resize();
+function animate(){
+ requestAnimationFrame(animate);
+ if(rotating)group.rotation.y+=.008;
+ controls.update();
+ renderer.render(scene,camera);
+}
+animate();
+
+document.getElementById("shape").onchange=e=>{
+ makeShape(e.target.value);calculate();
+};
+makeShape("cube");
+document.getElementById("rotate").onclick=e=>{
+ rotating=!rotating;
+ e.target.textContent=rotating?"⏸ Stop rotation":"▶ Start rotation";
+};
+document.getElementById("wire").onclick=()=>{
+ wire=!wire;
+ group.traverse(o=>{if(o.isMesh)o.material.wireframe=wire;});
+};
+document.getElementById("reset").onclick=()=>{
+ camera.position.set(7,6,9);controls.target.set(0,0,0);group.position.set(0,0,0);
+};
+["up","down","left","right"].forEach(id=>{
+ document.getElementById(id).onclick=()=>{
+  if(id==="up")group.position.y+=.3;
+  if(id==="down")group.position.y-=.3;
+  if(id==="left")group.position.x-=.3;
+  if(id==="right")group.position.x+=.3;
+ };
+});
+
+function calculate(){
+ const a=+document.getElementById("a").value||5;
+ const b=+document.getElementById("b").value||3;
+ const h=+document.getElementById("h").value||4;
+ const r=+document.getElementById("r").value||3;
+ let A=0,V=0,F="";
+ const pi=Math.PI;
+ switch(current){
+ case "cube":A=6*a*a;V=a**3;F="Surface area = 6a² | Volume = a³";break;
+ case "cuboid":A=2*(a*b+b*h+a*h);V=a*b*h;F="Surface area = 2(lb + bh + lh) | Volume = lbh";break;
+ case "cylinder":A=2*pi*r*(r+h);V=pi*r*r*h;F="Surface area = 2πr(r+h) | Volume = πr²h";break;
+ case "cone":A=pi*r*(r+Math.sqrt(r*r+h*h));V=pi*r*r*h/3;F="Surface area = πr(r + slant height) | Volume = πr²h/3";break;
+ case "sphere":A=4*pi*r*r;V=4*pi*r**3/3;F="Surface area = 4πr² | Volume = 4πr³/3";break;
+ case "pyramid":A=a*a+2*a*Math.sqrt((a/2)**2+h*h);V=a*a*h/3;F="Volume = base area × height / 3 | Surface area includes 4 triangular faces";break;
+ case "hemisphere":A=3*pi*r*r;V=2*pi*r**3/3;F="Total surface area = 3πr² | Volume = 2πr³/3";break;
+ case "prism":A=3*a*a/2+3*a*h;V=Math.sqrt(3)*a*a*h/4;F="Equilateral triangular prism: SA = 2 × triangle area + perimeter × length | Volume = triangle area × length";break;
+ }
+ document.getElementById("area").textContent=A.toFixed(2)+" square units";
+ document.getElementById("volume").textContent=V.toFixed(2)+" cubic units";
+ document.getElementById("formula").textContent=F;
+}
+document.getElementById("calculate").onclick=()=>{calculate();makeShape(current);};
+["a","b","h","r"].forEach(id=>{
+ document.getElementById(id).addEventListener("change",()=>makeShape(current));
+});
+
+function netSVG(){
+ const type=current;
+ let s="";
+ const rect=(x,y,w,h)=>`<rect class="face" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+ if(type==="cube"){
+  s=rect(70,55,50,50)+rect(120,55,50,50)+rect(170,55,50,50)+rect(220,55,50,50)+rect(120,5,50,50)+rect(120,105,50,50);
+ }else if(type==="cuboid"){
+  s=rect(45,55,70,45)+rect(115,55,45,45)+rect(160,55,70,45)+rect(230,55,45,45)+rect(115,10,45,45)+rect(115,100,45,45);
+ }else{
+  s=`<text x="160" y="65" fill="white" text-anchor="middle" font-size="16">Net diagram</text>
+  <text x="160" y="95" fill="#55e6ff" text-anchor="middle" font-size="13">${type.toUpperCase()}</text>
+  <text x="160" y="120" fill="white" text-anchor="middle" font-size="11">Explore the faces and curved surface</text>`;
+ }
+ document.getElementById("net").innerHTML=`<svg viewBox="0 0 320 160" width="320">${s}</svg>`;
+}
+document.getElementById("showNet").onclick=netSVG;
+
+document.getElementById("solve").onclick=()=>{
+ const v=+document.getElementById("missing").value;
+ document.getElementById("answer").textContent=
+ v>0?"Cube side = ∛"+v+" = "+Math.cbrt(v).toFixed(2)+" units":"Enter a positive volume first.";
+};
+
+const qs=[
+ {q:"How many faces does a cube have?",o:["4","6","8"],a:1},
+ {q:"What is the volume of a cube with side 3 cm?",o:["9 cm³","18 cm³","27 cm³"],a:2},
+ {q:"Which solid has one curved surface and two circular faces?",o:["Sphere","Cylinder","Cone"],a:1},
+ {q:"How many vertices does a cuboid have?",o:["6","8","12"],a:1},
+ {q:"Which solid has no edges or vertices?",o:["Sphere","Cube","Pyramid"],a:0}
+];
+let qi=0,score=0,answered=false;
+function showQuestion(){
+ answered=false;
+ const q=qs[qi];
+ document.getElementById("question").textContent=q.q;
+ document.getElementById("feedback").textContent="";
+ document.getElementById("answers").innerHTML="";
+ q.o.forEach((v,i)=>{
+  const btn=document.createElement("button");
+  btn.textContent=v;
+  btn.onclick=()=>{
+   if(answered)return;
+   answered=true;
+   if(i===q.a){score++;document.getElementById("feedback").textContent="✅ Correct!";}
+   else document.getElementById("feedback").textContent="❌ Correct answer: "+q.o[q.a];
+   document.getElementById("score").textContent=score;
+  };
+  document.getElementById("answers").appendChild(btn);
+ });
+}
+document.getElementById("next").onclick=()=>{
+ qi=(qi+1)%qs.length;showQuestion();
+};
+showQuestion();
+calculate();
+netSVG();
+</script>
+</body>
+</html>
